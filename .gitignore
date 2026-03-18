@@ -35,3 +35,12 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Frontend ###
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+### Temp Files ###
+patch_test.txt
+tmp_test.txt
