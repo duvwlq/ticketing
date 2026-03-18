@@ -1,4 +1,4 @@
-﻿# API ?붿빟
+# API ?붿빟
 
 ??臾몄꽌???꾩옱 肄붾뱶 湲곗??쇰줈 ?ㅼ젣 援ы쁽??API留??뺣━?⑸땲??
 
@@ -136,20 +136,6 @@ X-Queue-Token: <queue-token>
 ### `GET /users/{userId}/reservations`
 
 ?ъ슜?먮퀎 ?덉빟 紐⑸줉??議고쉶?⑸땲??
-
-### `POST /reservations/{reservationId}/payment-success`
-
-寃곗젣 ?깃났???쒕??덉씠?섑빀?덈떎.
-
-- ?덉빟 ?곹깭: `PENDING -> CONFIRMED`
-- 醫뚯꽍 ?곹깭: `RESERVED -> SOLD`
-
-### `POST /reservations/{reservationId}/payment-failure`
-
-寃곗젣 ?ㅽ뙣瑜??쒕??덉씠?섑빀?덈떎.
-
-- ?덉빟 ?곹깭: `PENDING -> CANCELLED`
-- 醫뚯꽍 ?곹깭: `RESERVED -> AVAILABLE`
 
 ## ?덉쇅 肄붾뱶
 

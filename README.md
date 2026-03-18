@@ -1,4 +1,4 @@
-﻿# StageFlow
+# StageFlow
 
 **?⑥닚 CRUD媛 ?꾨땶, ?ㅼ젣 ?곗폆???섍꼍???숈떆??臾몄젣瑜??닿껐?섍퀬 寃利앺븳 ?꾨줈?앺듃?낅땲??**
 
@@ -104,8 +104,6 @@ StageFlow??**?湲곗뿴 湲곕컲 ?낆옣 ?쒖뼱**? **Redis Lock 湲곕컲 
 - `POST /reservations`
 - `GET /reservations/{reservationId}`
 - `GET /users/{userId}/reservations`
-- `POST /reservations/{reservationId}/payment-success`
-- `POST /reservations/{reservationId}/payment-failure`
 
 ?덉빟 ?앹꽦 ?붿껌? ?꾨옒 怨꾩빟???ъ슜?⑸땲??
 
