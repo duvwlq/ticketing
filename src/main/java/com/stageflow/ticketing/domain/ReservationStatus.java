@@ -1,4 +1,4 @@
-package com.stageflow.ticketing.domain.reservation;
+package com.stageflow.ticketing.domain;
 
 public enum ReservationStatus {
     PENDING,

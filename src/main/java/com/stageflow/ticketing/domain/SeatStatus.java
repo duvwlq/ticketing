@@ -1,4 +1,4 @@
-package com.stageflow.ticketing.domain.seat;
+package com.stageflow.ticketing.domain;
 
 public enum SeatStatus {
     AVAILABLE,
