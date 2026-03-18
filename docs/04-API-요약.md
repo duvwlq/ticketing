@@ -1,13 +1,13 @@
-# API ?붿빟
+﻿# API 요약
 
-??臾몄꽌???꾩옱 肄붾뱶 湲곗??쇰줈 ?ㅼ젣 援ы쁽??API留??뺣━?⑸땲??
+이 문서는 현재 StageFlow 코드 기준으로 실제 구현된 API만 정리합니다.
 
-## ?대깽??
+## 이벤트
+
 ### `GET /events`
+이벤트 목록을 조회합니다.
 
-?대깽??紐⑸줉??議고쉶?⑸땲??
-
-?묐떟 ?덉떆:
+응답 예시:
 
 ```json
 [
@@ -27,19 +27,17 @@
 ```
 
 ### `GET /events/{eventId}`
-
-?대깽???곸꽭? ?곌껐???ㅼ?以꾩쓣 議고쉶?⑸땲??
+이벤트 상세와 연결된 스케줄 정보를 조회합니다.
 
 ### `GET /events/{eventId}/schedules`
+이벤트에 속한 스케줄 목록만 별도로 조회합니다.
 
-?대깽?몃퀎 ?ㅼ?以?紐⑸줉留??곕줈 議고쉶?⑸땲??
+## 대기열
 
-## ??
 ### `POST /events/{eventId}/queue?userId={userId}`
+대기열에 진입합니다.
 
-?湲곗뿴??吏꾩엯?⑸땲??
-
-?묐떟 ?덉떆:
+응답 예시:
 
 ```json
 {
@@ -51,26 +49,20 @@
 ```
 
 ### `GET /events/{eventId}/queue/position?queueToken={token}`
-
-?꾩옱 ?湲??쒕쾲怨??덉긽 ?湲??쒓컙??議고쉶?⑸땲??
+현재 대기 순번과 예상 대기 시간을 조회합니다.
 
 ### `POST /events/{eventId}/queue/allow?count=1`
-
-?湲곗뿴 ???ъ슜?먯뿉寃??낆옣 ?좏겙??諛쒓툒?⑸땲??
-
-?ы듃?대━???쒖뿰?먯꽌???댁쁺???쒖뼱 API泥섎읆 ?ъ슜?⑸땲??
+대기열 상위 사용자에게 입장 토큰을 발급합니다.
 
 ### `GET /events/{eventId}/queue/enter?queueToken={token}`
+해당 토큰이 현재 입장 가능한 상태인지 조회합니다.
 
-?대떦 ?좏겙???꾩옱 ?낆옣 媛?ν븳 ?곹깭?몄? 議고쉶?⑸땲??
-
-## 醫뚯꽍
+## 좌석
 
 ### `GET /schedules/{scheduleId}/seats`
+스케줄별 좌석 목록을 조회합니다.
 
-?ㅼ?以꾨퀎 醫뚯꽍 紐⑸줉??議고쉶?⑸땲??
-
-?묐떟 ?덉떆:
+응답 예시:
 
 ```json
 [
@@ -84,19 +76,17 @@
 ]
 ```
 
-醫뚯꽍 ?곹깭???꾨옒 3媛쒖엯?덈떎.
-
+좌석 상태:
 - `AVAILABLE`
 - `RESERVED`
 - `SOLD`
 
-## ?덉빟
+## 예약
 
 ### `POST /reservations`
+예약을 생성합니다.
 
-?덉빟???앹꽦?⑸땲??
-
-?붿껌 body:
+요청 본문:
 
 ```json
 {
@@ -105,19 +95,13 @@
 }
 ```
 
-?꾩닔 ?ㅻ뜑:
+필수 헤더:
 
 ```http
 X-Queue-Token: <queue-token>
 ```
 
-?섎?:
-
-- `seatId`: ?덉빟??醫뚯꽍 ID
-- `userId`: ?덉빟 ?붿껌 ?ъ슜??ID
-- `X-Queue-Token`: ?湲곗뿴 ?듦낵 ?щ?瑜?寃利앺븯???좏겙
-
-?묐떟 ?덉떆:
+응답 예시:
 
 ```json
 {
@@ -130,16 +114,15 @@ X-Queue-Token: <queue-token>
 ```
 
 ### `GET /reservations/{reservationId}`
+예약 상세 정보를 조회합니다.
 
-?덉빟 ?곸꽭瑜?議고쉶?⑸땲??
+### `DELETE /reservations/{reservationId}`
+예약을 취소합니다.
 
 ### `GET /users/{userId}/reservations`
+사용자 예약 목록을 조회합니다.
 
-?ъ슜?먮퀎 ?덉빟 紐⑸줉??議고쉶?⑸땲??
-
-## ?덉쇅 肄붾뱶
-
-二쇱슂 ?덉쇅 肄붾뱶???꾨옒? 媛숈뒿?덈떎.
+## 주요 예외 코드
 
 - `EVENT_NOT_FOUND`
 - `SCHEDULE_NOT_FOUND`
@@ -149,13 +132,10 @@ X-Queue-Token: <queue-token>
 - `INVALID_QUEUE_TOKEN`
 - `SEAT_ALREADY_RESERVED`
 - `SEAT_LOCKED`
-- `PAYMENT_ALREADY_PROCESSED`
 - `INVALID_REQUEST`
 
-## 以묒슂???ㅺ퀎 ?ъ씤??
-- ??議고쉶 API???쒖닔 議고쉶?ъ빞 ?⑸땲??
-- ?덉빟 API??臾몄꽌? 媛숈? 怨꾩빟???ъ슜?댁빞 ?⑸땲??
-- ?덉빟 ?앹꽦? Queue ?좏겙 寃利앹쓣 ?듦낵???ъ슜?먮쭔 媛?ν빀?덈떎.
-- 醫뚯꽍 蹂댄샇??Redis Lock?쇰줈 泥섎━?⑸땲??
+## 설계 포인트
 
-
+- 대기열 토큰을 통과한 사용자만 예약 생성 가능
+- 좌석 보호는 Redis Lock으로 처리
+- 좌석 목록은 캐시를 사용하고, 예약 상태 변경 시 캐시를 무효화
