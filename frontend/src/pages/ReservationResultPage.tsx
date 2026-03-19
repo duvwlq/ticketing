@@ -1,4 +1,6 @@
+import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { confirmReservation } from "../lib/api";
 import { formatPrice } from "../lib/format";
 import type { ApiError, ReservationSuccess, Seat } from "../types";
 
@@ -19,15 +21,47 @@ type ReservationResultState = SuccessState | ErrorState;
 export function ReservationResultPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const state = location.state as ReservationResultState | null;
+  const initialState = location.state as ReservationResultState | null;
+  const [state, setState] = useState<ReservationResultState | null>(initialState);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<ApiError | null>(null);
+
+  const isConfirmable = useMemo(() => {
+    return state?.type === "success" && state.reservation.status === "PENDING";
+  }, [state]);
+
+  async function handleConfirm() {
+    if (state?.type !== "success" || state.reservation.status !== "PENDING") {
+      return;
+    }
+
+    setConfirming(true);
+    setConfirmError(null);
+
+    try {
+      const confirmed = await confirmReservation(state.reservation.reservationId);
+      setState({
+        ...state,
+        seat: {
+          ...state.seat,
+          status: "SOLD"
+        },
+        reservation: confirmed
+      });
+    } catch (error) {
+      setConfirmError(error as ApiError);
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   if (!state) {
     return (
       <section className="panel">
-        <h2>예약 결과 정보가 없습니다.</h2>
-        <p>이벤트 목록으로 돌아가 다시 진행해 주세요.</p>
+        <h2>Reservation result not found.</h2>
+        <p>Go back to the event list and start the flow again.</p>
         <Link className="primary-button" to="/">
-          이벤트 목록으로
+          Back to events
         </Link>
       </section>
     );
@@ -37,63 +71,67 @@ export function ReservationResultPage() {
 
   return (
     <section className={`result-card ${isSuccess ? "result-success" : "result-error"}`}>
-      <p className="eyebrow">{isSuccess ? "예약 완료" : "예약 실패"}</p>
-      <h2>{isSuccess ? "예약 요청이 정상적으로 접수되었습니다." : "해당 좌석의 예약 요청이 실패했습니다."}</h2>
+      <p className="eyebrow">{isSuccess ? "Reservation Created" : "Reservation Failed"}</p>
+      <h2>
+        {isSuccess
+          ? "The reservation request was accepted."
+          : "The reservation request could not be completed."}
+      </h2>
       <p className="result-copy">
         {isSuccess
-          ? "대기열 토큰 검증을 통과한 뒤 생성된 예약 응답을 그대로 표시합니다."
-          : "에러 응답 구조를 그대로 노출해 실패 케이스와 방어 로직을 함께 설명할 수 있습니다."}
+          ? "A successful reservation starts in PENDING state. Use confirm to simulate payment success and finish the ticketing flow."
+          : "The backend error payload is shown as-is so failure cases are easy to inspect."}
       </p>
 
       <div className="result-grid">
         <article className="panel">
-          <h3>좌석 정보</h3>
+          <h3>Seat</h3>
           <dl className="meta-list compact">
             <div>
-              <dt>좌석</dt>
+              <dt>Seat</dt>
               <dd>{state.seat?.seatNumber ?? "-"}</dd>
             </div>
             <div>
-              <dt>가격</dt>
-              <dd>{state.seat ? `${formatPrice(state.seat.price)}원` : "-"}</dd>
+              <dt>Price</dt>
+              <dd>{state.seat ? `${formatPrice(state.seat.price)} KRW` : "-"}</dd>
             </div>
             <div>
-              <dt>상태</dt>
+              <dt>Status</dt>
               <dd>{state.seat?.status ?? "-"}</dd>
             </div>
           </dl>
         </article>
 
         <article className="panel">
-          <h3>{isSuccess ? "예약 응답" : "에러 응답"}</h3>
+          <h3>{isSuccess ? "Reservation" : "Error"}</h3>
           <dl className="meta-list compact">
             {isSuccess ? (
               <>
                 <div>
-                  <dt>예약 ID</dt>
+                  <dt>Reservation ID</dt>
                   <dd>{state.reservation.reservationId}</dd>
                 </div>
                 <div>
-                  <dt>사용자 ID</dt>
+                  <dt>User ID</dt>
                   <dd>{state.reservation.userId}</dd>
                 </div>
                 <div>
-                  <dt>상태</dt>
+                  <dt>Status</dt>
                   <dd>{state.reservation.status}</dd>
                 </div>
               </>
             ) : (
               <>
                 <div>
-                  <dt>코드</dt>
+                  <dt>Code</dt>
                   <dd>{state.error.code}</dd>
                 </div>
                 <div>
-                  <dt>메시지</dt>
+                  <dt>Message</dt>
                   <dd>{state.error.message}</dd>
                 </div>
                 <div>
-                  <dt>HTTP 상태</dt>
+                  <dt>HTTP Status</dt>
                   <dd>{state.error.status}</dd>
                 </div>
               </>
@@ -102,12 +140,28 @@ export function ReservationResultPage() {
         </article>
       </div>
 
+      {confirmError ? (
+        <div className="panel panel-error">
+          Confirm failed: {confirmError.code} - {confirmError.message}
+        </div>
+      ) : null}
+
       <div className="result-actions">
+        {isConfirmable ? (
+          <button className="primary-button" disabled={confirming} onClick={handleConfirm} type="button">
+            {confirming ? "Confirming..." : "Confirm Reservation"}
+          </button>
+        ) : null}
+        {isSuccess ? (
+          <Link className="secondary-button" to={`/reservations/${state.reservation.reservationId}`}>
+            View reservation detail
+          </Link>
+        ) : null}
         <Link className="primary-button" to="/">
-          다른 이벤트 보기
+          View events
         </Link>
         <button className="secondary-button" onClick={() => navigate(-1)} type="button">
-          이전 화면으로
+          Go back
         </button>
       </div>
     </section>

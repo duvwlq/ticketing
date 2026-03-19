@@ -37,6 +37,12 @@ public class ReservationController {
         return reservationService.createReservation(request, queueToken);
     }
 
+    @Operation(summary = "Confirm reservation")
+    @PostMapping("/{reservationId}/confirm")
+    public ReservationResponse confirmReservation(@PathVariable Long reservationId) {
+        return reservationService.confirmPayment(reservationId);
+    }
+
     @Operation(summary = "Simulate payment success")
     @PostMapping("/{reservationId}/payment-success")
     public ReservationResponse confirmPayment(@PathVariable Long reservationId) {

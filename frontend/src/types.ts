@@ -15,11 +15,13 @@ export type EventItem = {
 
 export type EventDetail = EventItem;
 
+export type SeatStatus = "AVAILABLE" | "RESERVED" | "SOLD";
+
 export type Seat = {
   id: number;
   seatNumber: string;
   price: number;
-  status: "AVAILABLE" | "RESERVED" | "SOLD";
+  status: SeatStatus;
 };
 
 export type QueueJoin = {
@@ -43,11 +45,13 @@ export type QueueEntry = {
   expiresInSeconds: number;
 };
 
+export type ReservationStatus = "PENDING" | "CONFIRMED" | "CANCELLED";
+
 export type ReservationSuccess = {
   reservationId: number;
   userId: number;
   seatId: number;
-  status: string;
+  status: ReservationStatus;
   reservedAt?: string;
 };
 
@@ -57,8 +61,23 @@ export type ReservationSummary = {
   seatNumber: string;
   scheduleId: number;
   showTime: string;
-  reservationStatus: string;
-  seatStatus: string;
+  reservationStatus: ReservationStatus;
+  seatStatus: SeatStatus;
+  reservedAt: string;
+};
+
+export type ReservationDetail = {
+  reservationId: number;
+  userId: number;
+  userName: string;
+  eventId: number;
+  eventTitle: string;
+  scheduleId: number;
+  scheduleStartAt: string;
+  seatId: number;
+  seatNumber: string;
+  seatStatus: SeatStatus;
+  reservationStatus: ReservationStatus;
   reservedAt: string;
 };
 

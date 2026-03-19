@@ -1,5 +1,6 @@
 HELP.md
 .gradle
+.gradle-user/
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
@@ -40,6 +41,9 @@ out/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+
+### Logs ###
+runlogs/
 
 ### Temp Files ###
 patch_test.txt

@@ -9,21 +9,21 @@ export function AppShell() {
       <header className="topbar">
         <div>
           <p className="eyebrow">StageFlow</p>
-          <h1>대기열 기반 티켓팅 시연</h1>
+          <h1>Queue-Based Ticketing Demo</h1>
         </div>
         <div className="topbar-side">
           <p className="topbar-copy">
-            이벤트 조회부터 대기열 진입, 입장 허용, 좌석 예약까지 같은 API 흐름으로 보여줍니다.
+            Move through the full flow: event browse, queue entry, seat reservation, and reservation confirmation.
           </p>
           <nav className="topnav">
             <NavLink className="text-link" to="/">
-              이벤트
+              Events
             </NavLink>
             <NavLink className="text-link" to="/system">
-              시스템 소개
+              System
             </NavLink>
             <NavLink className="text-link" to={`/users/${DEMO_USER_ID}/reservations`}>
-              내 예약
+              My Reservations
             </NavLink>
           </nav>
         </div>

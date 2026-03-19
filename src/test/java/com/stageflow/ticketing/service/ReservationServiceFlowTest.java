@@ -1,6 +1,7 @@
 package com.stageflow.ticketing.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,7 @@ import com.stageflow.ticketing.dto.ReservationCreateRequest;
 import com.stageflow.ticketing.dto.ReservationDetailResponse;
 import com.stageflow.ticketing.dto.ReservationResponse;
 import com.stageflow.ticketing.dto.ReservationSummaryResponse;
+import com.stageflow.ticketing.exception.StageFlowException;
 import com.stageflow.ticketing.queue.QueueTokenValidator;
 import com.stageflow.ticketing.repository.ReservationRepository;
 import com.stageflow.ticketing.repository.SeatRepository;
@@ -154,6 +156,34 @@ class ReservationServiceFlowTest {
     }
 
     @Test
+    void confirmPayment_rejectsAlreadyConfirmedReservation() {
+        when(redisLockService.acquireSeatLock(30L)).thenReturn(lockHandle);
+        when(reservationRepository.findWithDetailsById(40L)).thenReturn(Optional.of(reservation));
+        seat.markSold();
+        reservation.confirm();
+
+        assertThatThrownBy(() -> reservationService.confirmPayment(40L))
+                .isInstanceOf(StageFlowException.class)
+                .hasMessage("Reservation is already confirmed.");
+
+        verify(redisLockService).releaseSeatLock(lockHandle);
+    }
+
+    @Test
+    void confirmPayment_rejectsCancelledReservation() {
+        when(redisLockService.acquireSeatLock(30L)).thenReturn(lockHandle);
+        when(reservationRepository.findWithDetailsById(40L)).thenReturn(Optional.of(reservation));
+        seat.makeAvailable();
+        reservation.cancel();
+
+        assertThatThrownBy(() -> reservationService.confirmPayment(40L))
+                .isInstanceOf(StageFlowException.class)
+                .hasMessage("Reservation is already cancelled.");
+
+        verify(redisLockService).releaseSeatLock(lockHandle);
+    }
+
+    @Test
     void failPayment_cancelsReservationAndMakesSeatAvailableAgain() {
         when(redisLockService.acquireSeatLock(30L)).thenReturn(lockHandle);
         when(reservationRepository.findWithDetailsById(40L)).thenReturn(Optional.of(reservation));
@@ -191,5 +221,3 @@ class ReservationServiceFlowTest {
         assertThat(response.seatNumber()).isEqualTo("A-01");
     }
 }
-
-

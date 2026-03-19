@@ -5,6 +5,7 @@ import type {
   QueueEntry,
   QueueJoin,
   QueuePosition,
+  ReservationDetail,
   ReservationSuccess,
   ReservationSummary,
   Seat
@@ -51,6 +52,21 @@ type ReservationSummaryApi = {
   reservedAt: string;
 };
 
+type ReservationDetailApi = {
+  reservationId: number;
+  userId: number;
+  userName: string;
+  eventId: number;
+  eventTitle: string;
+  scheduleId: number;
+  scheduleStartAt: string;
+  seatId: number;
+  seatNumber: string;
+  seatStatus: string;
+  reservationStatus: string;
+  reservedAt: string;
+};
+
 async function request<T>(input: string, init?: RequestInit): Promise<T> {
   const response = await fetch(input, {
     headers: {
@@ -64,7 +80,7 @@ async function request<T>(input: string, init?: RequestInit): Promise<T> {
     let error: ApiError = {
       status: response.status,
       code: "UNKNOWN_ERROR",
-      message: "요청 처리에 실패했습니다."
+      message: "Request failed."
     };
 
     try {
@@ -110,7 +126,37 @@ function mapReservation(item: ReservationApi): ReservationSuccess {
     reservationId: item.reservationId,
     userId: item.userId,
     seatId: item.seatId,
-    status: item.reservationStatus,
+    status: item.reservationStatus as ReservationSuccess["status"],
+    reservedAt: item.reservedAt
+  };
+}
+
+function mapReservationSummary(item: ReservationSummaryApi): ReservationSummary {
+  return {
+    reservationId: item.reservationId,
+    seatId: item.seatId,
+    seatNumber: item.seatNumber,
+    scheduleId: item.scheduleId,
+    showTime: item.showTime,
+    reservationStatus: item.reservationStatus as ReservationSummary["reservationStatus"],
+    seatStatus: item.seatStatus as ReservationSummary["seatStatus"],
+    reservedAt: item.reservedAt
+  };
+}
+
+function mapReservationDetail(item: ReservationDetailApi): ReservationDetail {
+  return {
+    reservationId: item.reservationId,
+    userId: item.userId,
+    userName: item.userName,
+    eventId: item.eventId,
+    eventTitle: item.eventTitle,
+    scheduleId: item.scheduleId,
+    scheduleStartAt: item.scheduleStartAt,
+    seatId: item.seatId,
+    seatNumber: item.seatNumber,
+    seatStatus: item.seatStatus as ReservationDetail["seatStatus"],
+    reservationStatus: item.reservationStatus as ReservationDetail["reservationStatus"],
     reservedAt: item.reservedAt
   };
 }
@@ -157,17 +203,16 @@ export function createReservation(seatId: number, userId: number, queueToken: st
   }).then(mapReservation);
 }
 
+export function confirmReservation(reservationId: number) {
+  return request<ReservationApi>(`/reservations/${reservationId}/confirm`, {
+    method: "POST"
+  }).then(mapReservation);
+}
+
+export function fetchReservationDetail(reservationId: string) {
+  return request<ReservationDetailApi>(`/reservations/${reservationId}`).then(mapReservationDetail);
+}
+
 export function fetchUserReservations(userId: number) {
-  return request<ReservationSummaryApi[]>(`/users/${userId}/reservations`).then((items) =>
-    items.map((item) => ({
-      reservationId: item.reservationId,
-      seatId: item.seatId,
-      seatNumber: item.seatNumber,
-      scheduleId: item.scheduleId,
-      showTime: item.showTime,
-      reservationStatus: item.reservationStatus,
-      seatStatus: item.seatStatus,
-      reservedAt: item.reservedAt
-    }))
-  );
+  return request<ReservationSummaryApi[]>(`/users/${userId}/reservations`).then((items) => items.map(mapReservationSummary));
 }

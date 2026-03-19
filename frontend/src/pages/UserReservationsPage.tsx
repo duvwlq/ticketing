@@ -1,8 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchUserReservations } from "../lib/api";
 import { formatDateTime } from "../lib/format";
 import type { ApiError, ReservationSummary } from "../types";
+
+const reservationLabel: Record<ReservationSummary["reservationStatus"], string> = {
+  PENDING: "Pending",
+  CONFIRMED: "Confirmed",
+  CANCELLED: "Cancelled"
+};
+
+const seatLabel: Record<ReservationSummary["seatStatus"], string> = {
+  AVAILABLE: "Available",
+  RESERVED: "Reserved",
+  SOLD: "Sold"
+};
 
 export function UserReservationsPage() {
   const { userId } = useParams();
@@ -13,7 +25,7 @@ export function UserReservationsPage() {
   useEffect(() => {
     const numericUserId = Number(userId);
     if (!numericUserId) {
-      setError("사용자 ID가 올바르지 않습니다.");
+      setError("User ID is invalid.");
       setLoading(false);
       return;
     }
@@ -24,20 +36,31 @@ export function UserReservationsPage() {
       .finally(() => setLoading(false));
   }, [userId]);
 
+  const hasConfirmedReservation = useMemo(() => {
+    return reservations.some((reservation) => reservation.reservationStatus === "CONFIRMED");
+  }, [reservations]);
+
   return (
     <section className="stack">
       <div className="page-heading">
         <div>
           <p className="eyebrow">My Reservations</p>
-          <h2>사용자별 예약 내역을 그대로 조회합니다.</h2>
+          <h2>Review reservation state and seat state together.</h2>
         </div>
         <Link className="text-link" to="/">
-          이벤트로 이동
+          Back to events
         </Link>
       </div>
 
-      {loading ? <div className="panel">예약 목록을 불러오는 중입니다...</div> : null}
+      {loading ? <div className="panel">Loading reservations...</div> : null}
       {error ? <div className="panel panel-error">{error}</div> : null}
+      {!loading && !error ? (
+        <div className="panel">
+          {hasConfirmedReservation
+            ? "Confirmed reservations are already tied to SOLD seats in this view."
+            : "Reservations are listed in reverse chronological order so pending items stay visible."}
+        </div>
+      ) : null}
 
       <section className="info-grid">
         {reservations.map((reservation) => (
@@ -45,27 +68,32 @@ export function UserReservationsPage() {
             <h3>{reservation.seatNumber}</h3>
             <dl className="meta-list compact">
               <div>
-                <dt>예약 ID</dt>
+                <dt>Reservation ID</dt>
                 <dd>{reservation.reservationId}</dd>
               </div>
               <div>
-                <dt>스케줄</dt>
+                <dt>Show Time</dt>
                 <dd>{formatDateTime(reservation.showTime)}</dd>
               </div>
               <div>
-                <dt>예약 상태</dt>
-                <dd>{reservation.reservationStatus}</dd>
+                <dt>Reservation Status</dt>
+                <dd>{reservationLabel[reservation.reservationStatus]}</dd>
               </div>
               <div>
-                <dt>좌석 상태</dt>
-                <dd>{reservation.seatStatus}</dd>
+                <dt>Seat Status</dt>
+                <dd>{seatLabel[reservation.seatStatus]}</dd>
               </div>
             </dl>
+            <div className="result-actions">
+              <Link className="secondary-button" to={`/reservations/${reservation.reservationId}`}>
+                View detail
+              </Link>
+            </div>
           </article>
         ))}
 
         {!loading && !error && reservations.length === 0 ? (
-          <div className="panel">아직 예약 내역이 없습니다.</div>
+          <div className="panel">No reservations yet.</div>
         ) : null}
       </section>
     </section>

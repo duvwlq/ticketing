@@ -1,4 +1,4 @@
-﻿# API 요약
+# API 요약
 
 이 문서는 현재 StageFlow 코드 기준으로 실제 구현된 API만 정리합니다.
 
@@ -113,6 +113,25 @@ X-Queue-Token: <queue-token>
 }
 ```
 
+### `POST /reservations/{reservationId}/confirm`
+예약을 확정합니다.
+
+확정 시 상태 전이:
+- `Reservation: PENDING -> CONFIRMED`
+- `Seat: RESERVED -> SOLD`
+
+응답 예시:
+
+```json
+{
+  "reservationId": 100,
+  "userId": 1,
+  "seatId": 30,
+  "reservationStatus": "CONFIRMED",
+  "reservedAt": "2026-03-18T21:00:00"
+}
+```
+
 ### `GET /reservations/{reservationId}`
 예약 상세 정보를 조회합니다.
 
@@ -129,6 +148,8 @@ X-Queue-Token: <queue-token>
 - `SEAT_NOT_FOUND`
 - `USER_NOT_FOUND`
 - `RESERVATION_NOT_FOUND`
+- `RESERVATION_ALREADY_CANCELLED`
+- `RESERVATION_ALREADY_CONFIRMED`
 - `INVALID_QUEUE_TOKEN`
 - `SEAT_ALREADY_RESERVED`
 - `SEAT_LOCKED`
@@ -138,4 +159,5 @@ X-Queue-Token: <queue-token>
 
 - 대기열 토큰을 통과한 사용자만 예약 생성 가능
 - 좌석 보호는 Redis Lock으로 처리
+- 예약 확정 시 예약/좌석 상태가 함께 전이됨
 - 좌석 목록은 캐시를 사용하고, 예약 상태 변경 시 캐시를 무효화

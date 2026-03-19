@@ -1,53 +1,55 @@
-﻿# StageFlow
+# StageFlow
 
-StageFlow는 대기열 기반 입장 제어와 Redis Distributed Lock 기반 좌석 예약 보호를 보여주기 위한 Spring Boot 티켓팅 프로젝트입니다.
+StageFlow is a Spring Boot ticketing project that demonstrates queue-based admission control and seat protection with Redis distributed locks.
 
-핵심 목표는 단순 CRUD가 아니라 다음 흐름을 코드와 테스트로 설명하는 것입니다.
+The goal is not simple CRUD. The project is built to explain and verify a realistic reservation flow.
 
-- Queue를 통과한 사용자만 예약 요청 가능
-- 같은 좌석에 대한 동시 요청을 Redis Lock으로 보호
-- 예약 생성, 조회, 취소, 만료 처리까지 데이터 정합성 유지
+- Only users who pass the queue can create reservations.
+- Concurrent requests for the same seat are protected with Redis locks.
+- Reservation create, confirm, cancel, and expire flows keep seat and reservation state consistent.
 
-## 핵심 흐름
+## Core Flow
 
-1. 이벤트 목록 조회
-2. 이벤트 상세 및 스케줄 조회
-3. 대기열 진입
-4. 대기 순번 조회
-5. 입장 허용
-6. 좌석 조회
-7. 좌석 예약
-8. 예약 결과 확인
-9. 사용자 예약 목록 조회
+1. Browse events
+2. View event detail and schedules
+3. Join the queue
+4. Check queue position
+5. Enter when allowed
+6. View seats
+7. Create a reservation
+8. Confirm the reservation
+9. Inspect reservation detail
+10. View user reservation history
 
-## 기술 스택
+## Tech Stack
 
 - Backend: Java 17, Spring Boot 3.3, Spring Data JPA, Redis, Flyway
 - Frontend: React, Vite, TypeScript
 - Database: MySQL
-- Test: JUnit 5, Spring Boot Test, Mockito
+- Test: JUnit 5, Spring Boot Test, Mockito, MockMvc
 
-## 주요 API
+## Main APIs
 
-### 이벤트
+### Events
 - `GET /events`
 - `GET /events/{eventId}`
 - `GET /events/{eventId}/schedules`
 
-### 대기열
+### Queue
 - `POST /events/{eventId}/queue?userId={userId}`
 - `GET /events/{eventId}/queue/position?queueToken={token}`
 - `POST /events/{eventId}/queue/allow?count=1`
 - `GET /events/{eventId}/queue/enter?queueToken={token}`
 
-### 좌석 및 예약
+### Seats and Reservations
 - `GET /schedules/{scheduleId}/seats`
 - `POST /reservations`
+- `POST /reservations/{reservationId}/confirm`
 - `GET /reservations/{reservationId}`
 - `DELETE /reservations/{reservationId}`
 - `GET /users/{userId}/reservations`
 
-예약 생성 요청 예시:
+Reservation create request:
 
 ```json
 {
@@ -56,53 +58,62 @@ StageFlow는 대기열 기반 입장 제어와 Redis Distributed Lock 기반 좌
 }
 ```
 
-필수 헤더:
+Required header:
 
 ```http
 X-Queue-Token: <queue-token>
 ```
 
-## 상태 전이
+## State Transitions
 
-좌석 상태:
+Seat state:
 - `AVAILABLE`
 - `RESERVED`
 - `SOLD`
 
-예약 상태:
+Reservation state:
 - `PENDING`
 - `CONFIRMED`
 - `CANCELLED`
 
-현재 구현에서는 예약 생성 시 좌석이 `AVAILABLE -> RESERVED`로 바뀌고, 예약 취소 또는 만료 시 `RESERVED -> AVAILABLE`로 돌아갑니다.
+Implemented transitions:
+- Create reservation: `AVAILABLE -> RESERVED`, reservation becomes `PENDING`
+- Confirm reservation: `RESERVED -> SOLD`, reservation becomes `CONFIRMED`
+- Cancel or expire reservation: `RESERVED -> AVAILABLE`, reservation becomes `CANCELLED`
 
-## 검증 포인트
+## Verification
 
-- `./gradlew.bat test` 통과
-- `frontend`에서 `npm run build` 통과
-- 대기열 검증, 좌석 캐시, 예약 흐름, 캐시 무효화 테스트 포함
+Local verification currently includes:
+- `./gradlew.bat test`
+- `frontend` -> `npm run build`
 
-## 실행 방법
+Reservation-focused coverage includes:
+- service tests for create, confirm, cancel, expire flows
+- controller tests for create, confirm, and detail endpoints
+- integration tests for confirm, detail, and user reservation history endpoints
+- queue validation, seat cache, and cache eviction tests
 
-### 백엔드
-필수 환경:
+## Run
+
+### Backend
+Prerequisites:
 - Java 17
 - MySQL
 - Redis
 
-실행:
+Run:
 
 ```bash
 gradlew.bat bootRun
 ```
 
-테스트:
+Test:
 
 ```bash
 gradlew.bat test
 ```
 
-### 프런트엔드
+### Frontend
 
 ```bash
 cd frontend
@@ -110,19 +121,19 @@ npm install
 npm run dev
 ```
 
-빌드 확인:
+Build check:
 
 ```bash
 npm run build
 ```
 
-## 문서
+## Documents
 
-- [프로젝트 개요](./docs/01-프로젝트-개요.md)
-- [아키텍처](./docs/02-아키텍처.md)
-- [도메인 모델](./docs/03-도메인-모델.md)
-- [API 요약](./docs/04-API-요약.md)
-- [예약 흐름](./docs/05-예약-흐름.md)
-- [동시성 이슈](./docs/06-동시성-이슈.md)
-- [검증 요약](./docs/07-검증-요약.md)
-- [k6 실행 가이드](./docs/11-k6-실행-가이드.md)
+- [Project Overview](./docs/01-프로젝트-개요.md)
+- [Architecture](./docs/02-아키텍처.md)
+- [Domain Model](./docs/03-도메인-모델.md)
+- [API Summary](./docs/04-API-요약.md)
+- [Reservation Flow](./docs/05-예약-흐름.md)
+- [Concurrency Issues](./docs/06-동시성-이슈.md)
+- [Verification Summary](./docs/07-검증-요약.md)
+- [k6 Guide](./docs/11-k6-실행-가이드.md)
