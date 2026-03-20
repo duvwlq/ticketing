@@ -3,6 +3,8 @@ package com.stageflow.ticketing.queue;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -10,7 +12,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class QueueTokenValidator {
 
-    private final RedisTemplate<String, String> redisTemplate;
+    @Qualifier("stageFlowRedisTemplate")
+    private final ObjectProvider<RedisTemplate<String, String>> redisTemplateProvider;
 
     public boolean isValid(Long eventId, Long userId, String token) {
         return getValidToken(eventId, userId, token).isPresent();
@@ -21,12 +24,10 @@ public class QueueTokenValidator {
             return Optional.empty();
         }
 
-        String serializedToken = redisTemplate.opsForValue().get(buildEnterKey(eventId, token));
-        if (serializedToken == null || serializedToken.isBlank()) {
-            return Optional.empty();
-        }
-
-        QueueToken queueToken = deserialize(serializedToken);
+        RedisTemplate<String, String> redisTemplate = redisTemplateProvider.getIfAvailable();
+        QueueToken queueToken = redisTemplate != null
+                ? readRedisToken(eventId, token, redisTemplate)
+                : LocalQueueStore.getEntryToken(eventId, token).orElse(null);
         if (queueToken == null) {
             return Optional.empty();
         }
@@ -45,6 +46,15 @@ public class QueueTokenValidator {
         }
 
         return Optional.of(queueToken);
+    }
+
+    private QueueToken readRedisToken(Long eventId, String token, RedisTemplate<String, String> redisTemplate) {
+        String serializedToken = redisTemplate.opsForValue().get(buildEnterKey(eventId, token));
+        if (serializedToken == null || serializedToken.isBlank()) {
+            return null;
+        }
+
+        return deserialize(serializedToken);
     }
 
     private QueueToken deserialize(String serializedToken) {

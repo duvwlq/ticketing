@@ -6,7 +6,7 @@ services:
       MYSQL_DATABASE: stageflow
       MYSQL_ROOT_PASSWORD: root
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -39,12 +39,28 @@ services:
       redis:
         condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: redis
+      DB_HOST: mysql
+      DB_PORT: 3306
       DB_USERNAME: root
       DB_PASSWORD: root
       REDIS_HOST: redis
       REDIS_PORT: 6379
     ports:
-      - "8080:8080"
+      - "8090:8090"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: stageflow-frontend
+    depends_on:
+      app:
+        condition: service_started
+    environment:
+      NEXT_PUBLIC_STAGEFLOW_API_BASE_URL: http://localhost:8090
+    ports:
+      - "3000:3000"
 
 volumes:
   mysql-data:

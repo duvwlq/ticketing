@@ -34,8 +34,11 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
-        User testUser = new User("Test User", "testuser@stageflow.com");
-        userRepository.save(testUser);
+        userRepository.saveAll(List.of(
+                new User("Demo User 1", "demo1@stageflow.com"),
+                new User("Demo User 2", "demo2@stageflow.com"),
+                new User("Demo User 3", "demo3@stageflow.com")
+        ));
 
         Event event = new Event(
                 "StageFlow Spring Concert",
