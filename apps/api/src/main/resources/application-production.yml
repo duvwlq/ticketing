@@ -1,0 +1,31 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+  datasource:
+    url: ${TICKETING_DB_URL}
+    username: ${TICKETING_DB_USERNAME}
+    password: ${TICKETING_DB_PASSWORD}
+
+ticketing:
+  rate-limit:
+    enabled: true
+  transport:
+    enforcement-enabled: true
+    trusted-proxy-cidrs: ${TICKETING_TRUSTED_PROXY_CIDRS}
+    allowed-hosts: ${TICKETING_ALLOWED_HOSTS}
+  security:
+    user-password: ""
+    operator-password: ""
+    user-password-hash: ""
+    operator-password-hash: ""
+    user-previous-password-hash: ""
+    operator-previous-password-hash: ""
+  identity:
+    issuer-uri: ${TICKETING_IDENTITY_ISSUER_URI}
+    audience: ${TICKETING_IDENTITY_AUDIENCE:stageflow-ticketing-api}
+    jwk-set-uri: ${TICKETING_IDENTITY_JWKS_URI}
+  payment:
+    provider-credential: ${TICKETING_PAYMENT_PROVIDER_CREDENTIAL}
+    webhook-secret: ${TICKETING_PAYMENT_WEBHOOK_SECRET}
+    previous-webhook-secret: ${TICKETING_PAYMENT_PREVIOUS_WEBHOOK_SECRET:}

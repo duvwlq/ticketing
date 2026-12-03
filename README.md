@@ -1,230 +1,49 @@
-# StageFlow
+# StageFlow Ticketing
 
-StageFlow는 대규모 트래픽 상황을 가정한 한국형 티켓팅 시스템 프로젝트입니다.
+Spring Boot 백엔드에서 공연 대기열, 좌석 선점, 미결제 예약 취소를 다루는 프로젝트입니다. 현재 예약 계약은 `apps/api`의 MySQL(InnoDB) 구현입니다.
 
-이 저장소는 단순 CRUD 예제가 아니라, 실제 예매 서비스에서 중요한 다음 문제를 설명하고 시연하기 위해 구성되어 있습니다.
-
-- 오픈 직후 순간적으로 몰리는 사용자 요청
-- 같은 좌석에 대한 동시 예약 경쟁
-- 좌석 상태와 예약 상태의 일관성 유지
-- 대기열, 분산 락, 트랜잭션, 수평 확장 전략
-
-현재 저장소는 아래 두 가지를 함께 포함합니다.
-
-- Spring Boot 백엔드: Redis Queue, Redis Distributed Lock, MySQL 기반 예약 처리 구조
-- Next.js 프론트엔드: 한국어 예매 UX + 시스템 아키텍처 쇼케이스
-
-## 프로젝트 특징
-
-- 대기열을 통과한 사용자만 예약 요청 가능
-- 동일 좌석 동시 예약은 Redis 분산 락으로 보호
-- 예약 생성, 확정, 취소 흐름에서 좌석 상태와 예약 상태를 함께 관리
-- Docker Compose로 프론트, 백엔드, MySQL, Redis를 한 번에 실행 가능
-- 포트폴리오/면접 시연용으로 랜딩, 시스템 설명, 예매 플로우까지 포함
-
-## 실행 환경
-
-다른 사람이 최대한 그대로 재현하려면 아래 환경이 필요합니다.
-
-- Docker Desktop 또는 Docker Engine
-- Docker Compose
-
-권장 실행 방식은 로컬 수동 실행이 아니라 Docker Compose입니다.
+- 생성: 대기열 행 → 좌석 행 순서로 잠그고, 좌석 `HELD`·예약 `PENDING`·토큰 `CONSUMED`를 한 트랜잭션에서 커밋합니다.
+- 중복 방지: `PENDING`에만 값이 있는 generated column 두 개에 고유 키를 걸어 좌석과 사용자 각각의 중복을 막습니다.
+- 미결제 취소: 예약 행 → 좌석 행 순서로 잠그고, 예약을 `CANCELLED`, 좌석을 `AVAILABLE`로 바꿉니다.
 
 ## 빠른 시작
 
-저장소 루트에서 실행합니다.
+JDK 17과 저장소의 Gradle Wrapper를 사용합니다. 다음은 메모리 데모로, MySQL과 외부 인증 공급자를 사용하지 않습니다.
 
-```bash
-docker compose up --build
+```sh
+export TICKETING_USER_PASSWORD='choose-a-local-demo-password'
+export TICKETING_OPERATOR_PASSWORD='choose-a-different-local-demo-password'
+sh ./gradlew :apps:api:bootRun --args='--spring.profiles.active=memory,demo,identity-harness'
+# 다른 터미널에서:
+curl -fsS http://localhost:8090/api/events
 ```
 
-실행 후 접속 주소:
+Windows에서는 환경변수를 `$env:변수명`으로 설정하고 `sh ./gradlew` 대신 `.\gradlew.bat`을 사용합니다.
+`db` 프로필은 **별도의 빈 MySQL 8.4 스키마**에 `TICKETING_DB_URL`, `TICKETING_DB_USERNAME`, `TICKETING_DB_PASSWORD`를 설정해 실행합니다. Flyway V1–V5는 신규 스키마를 만들며, Redis 버전의 DB를 위한 인플레이스 업그레이드가 아닙니다. 예약 브라우징에는 별도의 이벤트·좌석 데이터가 필요합니다.
 
-- 프론트엔드: `http://localhost:3000`
-- 백엔드 API: `http://localhost:8090`
-- MySQL: `localhost:3307`
-- Redis: `localhost:6379`
+### 프론트 연결 경계
 
-## 현재 데모 동작 방식
-
-프론트엔드는 현재 포트폴리오/데모 시연에 최적화된 상태입니다.
-
-- 화면과 사용자 흐름은 Next.js 프론트엔드에서 동작
-- 사용자 전환, 대기열, 좌석 선택, 예약 생성/확정/취소, 예약 내역은 프론트의 데모 스토어로 체험 가능
-- 백엔드 API 구조와 Docker 환경은 실제 연결 가능한 형태로 같이 제공
-- 즉, 지금은 “시연 가능한 프론트 + 구조가 갖춰진 백엔드” 상태라고 보면 됩니다
-
-중요:
-
-- `docker compose up --build`로 백엔드와 DB/Redis도 같이 뜹니다
-- 프론트는 현재 데모 스토어 중심이라 API가 없어도 흐름 체험이 가능하도록 설계돼 있습니다
-- 이후 실제 API 연동으로 확장하기 쉽도록 구조를 분리해 두었습니다
-
-## 데모 사용자
-
-상단 헤더에서 데모 사용자를 바꿔가며 예매 흐름을 테스트할 수 있습니다.
-
-- `김민서 · 일반 예매`
-- `이도윤 · 팬클럽 선예매`
-- `박서준 · 테스트 사용자`
-
-추천 데모 흐름:
-
-1. 메인 랜딩 페이지 확인
-2. `예매 데모` 진입
-3. 공연 상세에서 회차 선택
-4. 대기실 진입
-5. 좌석 선택
-6. 예약 요청
-7. 예약 완료 또는 취소 처리
-8. 예약 내역 확인
-9. `시스템 구조` 페이지에서 아키텍처 설명 확인
-
-## 주요 화면
-
-- 프로젝트 소개 랜딩 페이지
-- 공연 목록 / 공연 상세 페이지
-- 대기실(Queue / Waiting Room)
-- 좌석 선택 페이지
-- 예약 결과 페이지
-- 예약 내역 페이지
-- 시스템 구조 설명 페이지
-
-## 기술 스택
-
-### Frontend
-- Next.js 15
-- TypeScript
-- Tailwind CSS
-- Framer Motion
-
-### Backend
-- Java 17
-- Spring Boot 3
-- Spring Data JPA
-- Redis
-- Flyway
-
-### Infra
-- Docker
-- Docker Compose
-- MySQL 8.4
-- Redis 7.4
-- Nginx 시나리오를 고려한 구조
-
-## 핵심 API 구조
-
-현재 백엔드는 다음과 같은 티켓팅 API 구조를 기준으로 설계되어 있습니다.
-
-### Events
-- `GET /events`
-- `GET /events/{eventId}`
-- `GET /events/{eventId}/schedules`
-
-### Queue
-- `POST /events/{eventId}/queue?userId={userId}`
-- `GET /events/{eventId}/queue/position?queueToken={token}`
-- `POST /events/{eventId}/queue/allow?count=1`
-- `GET /events/{eventId}/queue/enter?queueToken={token}`
-
-### Seats / Reservations
-- `GET /schedules/{scheduleId}/seats`
-- `POST /reservations`
-- `POST /reservations/{reservationId}/confirm`
-- `GET /reservations/{reservationId}`
-- `DELETE /reservations/{reservationId}`
-- `GET /users/{userId}/reservations`
-
-예시 요청 바디:
-
-```json
-{
-  "seatId": 30,
-  "userId": 1
-}
-```
-
-필요 헤더:
-
-```http
-X-Queue-Token: <queue-token>
-```
-
-## 상태 전이
-
-### Seat State
-- `AVAILABLE`
-- `RESERVED`
-- `SOLD`
-
-### Reservation State
-- `PENDING`
-- `CONFIRMED`
-- `CANCELLED`
-
-구현 흐름:
-
-- 예약 생성: `AVAILABLE -> RESERVED`, 예약은 `PENDING`
-- 예약 확정: `RESERVED -> SOLD`, 예약은 `CONFIRMED`
-- 예약 취소/만료: `RESERVED -> AVAILABLE`, 예약은 `CANCELLED`
+이 변경에는 동작하는 Next.js 데모를 포함하지 않습니다. 기존 `frontend/`의 설정 파일은 변경하지 않았고, 새 API와 연결된 것으로 보지 않습니다. 연동할 때 이벤트·좌석 조회는 공개 GET, 대기열·예약 요청은 인증된 사용자로 호출합니다. `POST /api/queue/entries`로 받은 토큰이 `ALLOWED`일 때 `POST /api/reservations`에 `X-Queue-Token`과 `{"seatId": …}`를 전달합니다. 사용자는 요청 본문이 아니라 인증 principal에서 결정됩니다. `/api/demo`의 수동 승인·만료는 데모 운영자 제어이며 운영 API가 아닙니다.
 
 ## 검증
 
-현재 확인된 검증 항목:
+`sh ./gradlew :apps:api:test`는 기본 백엔드 테스트를 실행합니다. 이 작업에는 Docker를 쓰는 Testcontainers 테스트가 포함됩니다. 별도 `mysqlAtomicityTest` 작업은 외부 MySQL 집중 검증만 실행합니다.
 
-### Backend
-```bash
-./gradlew.bat test
+```sh
+# 반드시 새로 만든, 삭제해도 되는 테스트 DB만 사용. 스위트가 테이블의 행을 초기화합니다.
+docker run --rm -d --name stageflow-atomicity-demo \
+  -p 127.0.0.1::3306 -e MYSQL_DATABASE=ticketing_atomicity \
+  -e MYSQL_USER=atomicity -e MYSQL_PASSWORD=disposable-test-only \
+  -e MYSQL_RANDOM_ROOT_PASSWORD=yes mysql:8.4.8
+docker port stageflow-atomicity-demo 3306/tcp
+# MySQL 시작 완료 후, 위 결과의 호스트 포트를 PORT에 넣습니다.
+export TICKETING_ATOMICITY_DB_URL="jdbc:mysql://127.0.0.1:PORT/ticketing_atomicity?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+export TICKETING_ATOMICITY_DB_USERNAME=atomicity
+export TICKETING_ATOMICITY_DB_PASSWORD=disposable-test-only
+sh ./gradlew :apps:api:mysqlAtomicityTest --no-daemon --rerun-tasks
+docker stop stageflow-atomicity-demo
 ```
 
-### Frontend
-```bash
-cd frontend
-npm run typecheck
-npm run build
-```
+[검증 워크플로](.github/workflows/verify-backend.yml)는 PR의 head SHA에 MySQL 8.4.8 서비스 컨테이너를 연결하고, 5개 시나리오의 최종 행을 JUnit XML에 남깁니다. 대기열 전이 실패는 저장소가 변경된 행을 반환하지 않는 상황을 모의하고, 롤백 결과는 실제 MySQL에서 읽습니다. 이는 부하·운영 검증과 다릅니다.
 
-## 포트 및 충돌 주의사항
-
-기본 포트는 아래와 같습니다.
-
-- 프론트엔드: `3000`
-- 백엔드: `8090`
-- MySQL: `3307`
-- Redis: `6379`
-
-주의:
-
-- `3306` 대신 `3307`을 사용하는 이유는 로컬 MySQL과 충돌을 피하기 위해서입니다
-- `8090`은 로컬 `8080` 포트 충돌 가능성을 피하기 위해 사용 중입니다
-- 다른 프로그램이 같은 포트를 사용 중이면 Docker 실행 전에 포트를 비워야 합니다
-
-## 디렉터리 구조
-
-```text
-.
-├─ src/                      # Spring Boot backend
-├─ frontend/                 # Next.js frontend
-├─ docs/                     # project docs
-├─ Dockerfile                # backend Dockerfile
-├─ docker-compose.yml        # full stack compose
-└─ README.md
-```
-
-## 프론트엔드 문서
-
-프론트엔드 상세 문서는 아래 파일을 참고하세요.
-
-- [frontend/README.md](./frontend/README.md)
-
-## 문서
-
-- [Project Overview](./docs/01-프로젝트-개요.md)
-- [Architecture](./docs/02-아키텍처.md)
-- [Domain Model](./docs/03-도메인-모델.md)
-- [API Summary](./docs/04-API-요약.md)
-- [Reservation Flow](./docs/05-예약-흐름.md)
-- [Concurrency Issues](./docs/06-동시성-이슈.md)
-- [Verification Summary](./docs/07-검증-요약.md)
-- [k6 Guide](./docs/11-k6-실행-가이드.md)
+이전 Redis 좌석 잠금 구현과 그 Docker/Compose 실행 방식은 [이전 공개 스냅샷](https://github.com/duvwlq/ticketing/tree/a3eb9ffe1110568c7beac45a3273f6e4bbb2d663)에 남아 있습니다. 기존 문서 및 k6 시나리오는 그 버전의 기록이며 새 API의 실행 가이드가 아닙니다.
