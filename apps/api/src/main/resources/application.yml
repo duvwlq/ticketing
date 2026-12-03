@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: ticketing-api
+  profiles:
+    default:
+      - memory
+      - identity-harness
+    group:
+      production:
+        - db
+
+server:
+  port: 8090
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState
+          show-components: always
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,slo
+
+ticketing:
+  transport:
+    enforcement-enabled: false
+    trusted-proxy-cidrs: []
+    allowed-hosts:
+      - localhost
+  reservation-hold-duration: PT10M
+  queue:
+    admission-batch-size: 10
+  rate-limit:
+    enabled: false
+    store-timeout: PT0.25S
+    policies:
+      public-read:
+        burst-limit: 20
+        sustained-limit: 120
+      public-token:
+        burst-limit: 3
+        sustained-limit: 10
+      user-read:
+        burst-limit: 10
+        sustained-limit: 120
+      user-write:
+        burst-limit: 3
+        sustained-limit: 20
+      operator:
+        burst-limit: 2
+        sustained-limit: 30
+  observability:
+    slo:
+      availability: 0.995
+      latency-p95: PT0.5S
+      latency-p99: PT1S
+      admission-lag-p95: PT5S
+      expiration-lag-p95: PT5S
+      readiness: 0.999
+      firing-windows: 2
+  security:
+    user-password: ${TICKETING_USER_PASSWORD:}
+    operator-password: ${TICKETING_OPERATOR_PASSWORD:}
+    user-password-hash: ${TICKETING_USER_PASSWORD_HASH:$2a$10$jciiuG9I34.udKsDoJIZOuWNjpu6L6CSYpizi1k05W2UQuidRtOpW}
+    operator-password-hash: ${TICKETING_OPERATOR_PASSWORD_HASH:$2a$10$5seawCP1YnCK4cL9M0aFHu0woBzDHnM6ItVYttqp.cvkxr.3bTqAi}
+    user-previous-password-hash: ${TICKETING_USER_PREVIOUS_PASSWORD_HASH:}
+    operator-previous-password-hash: ${TICKETING_OPERATOR_PREVIOUS_PASSWORD_HASH:}
+  identity:
+    audience: stageflow-ticketing-api
+    roles-claim: https://stageflow.dev/roles
+    clock-skew: PT30S
+    max-token-age: PT15M
+    jwks-connect-timeout: PT2S
+    jwks-read-timeout: PT2S
+    jwks-cache-lifetime: PT5M
+    jwks-refresh-time: PT4M
+    jwks-max-response-bytes: 262144
+  payment:
+    provider-credential: ""
+    webhook-secret: local-fake-webhook-secret-not-production
+    previous-webhook-secret: ""

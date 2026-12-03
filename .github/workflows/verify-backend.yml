@@ -1,0 +1,93 @@
+name: Verify StageFlow backend
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: sh ./gradlew :apps:api:test --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/api/build/test-results/test/
+
+  mysql-reservation-atomicity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4.8
+        env:
+          MYSQL_DATABASE: ticketing_atomicity
+          MYSQL_USER: atomicity
+          MYSQL_PASSWORD: disposable-ci-only
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Record the tested commit, source, and tools
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          mkdir -p build/reservation-evidence
+          {
+            git rev-parse HEAD
+            java -version 2>&1
+            sh ./gradlew --version
+            docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
+            sha256sum apps/api/src/test/java/com/stageflow/ticketing/feature/ReservationAtomicityMysqlTest.java
+            printf '%s\n' 'sh ./gradlew :apps:api:mysqlAtomicityTest --no-daemon --rerun-tasks'
+          } > build/reservation-evidence/provenance.txt
+      - name: Verify reservation atomicity on MySQL 8.4.8
+        env:
+          TICKETING_ATOMICITY_DB_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/ticketing_atomicity?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&connectTimeout=10000&socketTimeout=30000
+          TICKETING_ATOMICITY_DB_USERNAME: atomicity
+          TICKETING_ATOMICITY_DB_PASSWORD: disposable-ci-only
+        run: sh ./gradlew :apps:api:mysqlAtomicityTest --no-daemon --rerun-tasks
+      - name: Hash the current MySQL JUnit report
+        if: always()
+        run: |
+          if compgen -G 'apps/api/build/test-results/mysqlAtomicityTest/TEST-*.xml' > /dev/null; then
+            sha256sum apps/api/build/test-results/mysqlAtomicityTest/TEST-*.xml > build/reservation-evidence/junit.sha256
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mysql-reservation-atomicity-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            build/reservation-evidence/
+            apps/api/build/test-results/mysqlAtomicityTest/
+            apps/api/build/reports/tests/mysqlAtomicityTest/
