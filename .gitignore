@@ -42,6 +42,11 @@ frontend/.next/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+apps/web/.next*/
+apps/web/node_modules/
+apps/web/playwright-report/
+apps/web/test-results/
+apps/web/*.tsbuildinfo
 
 ### Logs ###
 runlogs/
