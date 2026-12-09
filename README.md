@@ -23,7 +23,7 @@ Windows에서는 환경변수를 `$env:변수명`으로 설정하고 `sh ./gradl
 
 ### 브라우저 데모와 API 경계
 
-`apps/web`은 새 MySQL 백엔드 API를 호출하는 Next.js 데모입니다. 기존 `frontend/`는 이전 공개 스냅샷의 자료이며 새 API 연결 근거가 아닙니다. 웹의 `/backend/:path*`는 서버에서 `TICKETING_API_ORIGIN`의 `/api/:path*`로 전달됩니다. 공개 이벤트·좌석 조회에는 인증 헤더를 보내지 않고, 대기열·예약·결제 요청에는 데모 사용자 인증을 사용합니다. 사용자는 요청 본문이 아니라 인증 principal에서 결정됩니다.
+[`apps/web`](apps/web)은 새 MySQL 백엔드 API를 호출하는 Next.js 데모입니다. 기존 `frontend/`는 이전 공개 스냅샷의 자료이며 새 API 연결 근거가 아닙니다. 웹의 `/backend/:path*`는 서버에서 `TICKETING_API_ORIGIN`의 `/api/:path*`로 전달됩니다. 공개 이벤트·좌석 조회에는 인증 헤더를 보내지 않고, 대기열·예약·결제 요청에는 데모 사용자 인증을 사용합니다. 사용자는 요청 본문이 아니라 인증 principal에서 결정됩니다. [API 호출 코드](apps/web/lib/api/client.ts) · [브라우저 E2E](apps/web/e2e/core-flow.spec.ts) · [검증 범위](docs/validation/stageflow-web-flow-2026-12-09.md)
 
 ```text
 브라우저 → Next.js /backend → Spring Boot /api → 격리 MySQL
@@ -34,7 +34,7 @@ Windows에서는 환경변수를 `$env:변수명`으로 설정하고 `sh ./gradl
 
 `POST /api/queue/entries`로 받은 토큰이 `ALLOWED`일 때 `POST /api/reservations`에 `X-Queue-Token`과 `{"seatId": …}`를 전달합니다. `/api/demo`의 수동 승인·만료와 결제 실패 주입은 데모 전용이며 실제 외부 결제 운영을 뜻하지 않습니다. 데모 자격증명은 브라우저 탭의 `sessionStorage`에 저장되므로 실제 계정이나 운영 비밀번호를 입력하지 마세요.
 
-격리된 MySQL 8.4와 합성 사용자·좌석을 이용한 브라우저 검증은 Docker Desktop/Engine, JDK 17, Node 24 및 Chromium이 필요합니다. `apps/web`에서 `npm ci`, `npx playwright install chromium`, `npm run test:e2e`를 실행합니다. E2E 실행기는 매번 고유한 MySQL 컨테이너와 루프백 동적 포트를 만들고 자신이 만든 컨테이너만 정리합니다. 백엔드와 웹은 각각 `127.0.0.1:8095`, `127.0.0.1:3600`에서 시작하며, 실패 시 생성된 화면·로그에 임시 인증값이 들어갈 수 있어 이를 검출하면 삭제합니다. CI는 이 명령을 PR HEAD에서 다시 실행합니다.
+격리된 MySQL 8.4.8과 합성 사용자·좌석을 이용한 브라우저 검증은 Docker Desktop/Engine, JDK 17, Node 24 및 Chromium이 필요합니다. `apps/web`에서 `npm ci`, `npx playwright install chromium`, `npm run test:e2e`를 실행합니다. E2E 실행기는 매번 고유한 MySQL 컨테이너와 루프백 동적 포트를 만들고 자신이 만든 컨테이너만 정리합니다. 백엔드와 웹은 각각 `127.0.0.1:8095`, `127.0.0.1:3600`에서 시작하며, 실패 시 생성된 화면·로그에 임시 인증값이 들어갈 수 있어 이를 검출하면 삭제합니다. CI는 이 명령을 PR HEAD에서 다시 실행합니다.
 
 ## 검증
 

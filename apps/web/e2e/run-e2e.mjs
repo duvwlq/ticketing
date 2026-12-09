@@ -82,7 +82,7 @@ const started = run("docker", [
   "--env", "MYSQL_PASSWORD=ticketing",
   "--env", "MYSQL_ROOT_PASSWORD=e2e-root-only",
   "--publish", "127.0.0.1::3306",
-  "mysql:8.4",
+  "mysql:8.4.8",
 ], { stdio: "pipe" });
 
 if (started.status !== 0) {
