@@ -8,7 +8,7 @@ const backendCommand = windows
   : "sh ../../gradlew -p ../.. :apps:api:bootRun --args=\"--server.port=8095 --spring.profiles.active=db,demo,identity-harness --spring.flyway.locations=classpath:db/migration,filesystem:src/test/resources/db/testdata --ticketing.reservation-hold-duration=PT10S\"";
 const frontendCommand = windows
   ? `cmd /c "set TICKETING_API_ORIGIN=${apiOrigin}&& set NEXT_DIST_DIR=.next-e2e&& npm run build&& next start --hostname 127.0.0.1 --port 3600"`
-  : `TICKETING_API_ORIGIN=${apiOrigin} NEXT_DIST_DIR=.next-e2e npm run build && NEXT_DIST_DIR=.next-e2e next start --hostname 127.0.0.1 --port 3600`;
+  : `export TICKETING_API_ORIGIN=${apiOrigin} NEXT_DIST_DIR=.next-e2e; npm run build && next start --hostname 127.0.0.1 --port 3600`;
 
 export default defineConfig({
   testDir: "./e2e",
