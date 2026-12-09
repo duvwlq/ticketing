@@ -23,7 +23,7 @@ Windows에서는 환경변수를 `$env:변수명`으로 설정하고 `sh ./gradl
 
 ### 브라우저 데모와 API 경계
 
-[`apps/web`](apps/web)은 새 MySQL 백엔드 API를 호출하는 Next.js 데모입니다. 기존 `frontend/`는 이전 공개 스냅샷의 자료이며 새 API 연결 근거가 아닙니다. 웹의 `/backend/:path*`는 서버에서 `TICKETING_API_ORIGIN`의 `/api/:path*`로 전달됩니다. 공개 이벤트·좌석 조회에는 인증 헤더를 보내지 않고, 대기열·예약·결제 요청에는 데모 사용자 인증을 사용합니다. 사용자는 요청 본문이 아니라 인증 principal에서 결정됩니다. [API 호출 코드](apps/web/lib/api/client.ts) · [브라우저 E2E](apps/web/e2e/core-flow.spec.ts) · [검증 범위](docs/validation/stageflow-web-flow-2026-12-09.md)
+[`apps/web`](apps/web)은 새 MySQL 백엔드 API를 호출하는 Next.js 데모입니다. 기존 `frontend/`는 이전 공개 스냅샷의 자료이며 새 API 연결 근거가 아닙니다. 웹의 `/backend/:path*`는 [서버 Route Handler](apps/web/app/backend/%5B...path%5D/route.ts)에서 `TICKETING_API_ORIGIN`의 `/api/:path*`로 전달됩니다. 공개 이벤트·좌석 조회에는 인증 헤더를 보내지 않고, 대기열·예약·결제 요청에는 데모 사용자 인증을 사용합니다. 사용자는 요청 본문이 아니라 인증 principal에서 결정됩니다. [API 호출 코드](apps/web/lib/api/client.ts) · [브라우저 E2E](apps/web/e2e/core-flow.spec.ts) · [검증 범위](docs/validation/stageflow-web-flow-2026-12-09.md)
 
 ```text
 브라우저 → Next.js /backend → Spring Boot /api → 격리 MySQL
