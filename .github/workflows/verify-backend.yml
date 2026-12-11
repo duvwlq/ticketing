@@ -91,3 +91,44 @@ jobs:
             build/reservation-evidence/
             apps/api/build/test-results/mysqlAtomicityTest/
             apps/api/build/reports/tests/mysqlAtomicityTest/
+
+  web-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify checked-out head
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install locked web dependencies
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund
+      - name: Verify web source and production build
+        working-directory: apps/web
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build
+          npm run test:route
+      - name: Install browser for isolated flow
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Verify browser flow with disposable MySQL
+        working-directory: apps/web
+        env:
+          CI: 'true'
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run test:e2e
