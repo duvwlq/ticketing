@@ -8,6 +8,7 @@
     "start": "next start --hostname 0.0.0.0 --port 3100",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --incremental false",
+    "test:route": "node --experimental-strip-types --test e2e/route-contract.test.mjs",
     "test:e2e": "node e2e/run-e2e.mjs",
     "test:e2e:playwright": "playwright test"
   },
